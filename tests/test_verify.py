@@ -47,6 +47,12 @@ class VerifyTest(unittest.TestCase):
         self.fixture("self.fail('PRIVATE_MARKER')")
         self.assertEqual(self.invoke("python", code=1)[0]["reason"], "test-failure")
 
+    def test_measure_does_not_disclose_logs(self):
+        self.fixture("print('PRIVATE_MARKER' * 300)")
+        result = self.invoke("python", "--measure")[0]
+        self.assertGreater(result["log_chars"], 3000)
+        self.assertEqual(result["passed"], 1)
+
     def test_skip_is_partial(self):
         self.fixture("self.skipTest('PRIVATE_MARKER')")
         self.assertEqual(self.invoke("python", code=2)[0]["skipped"], 1)

@@ -27,7 +27,7 @@ def counts(kind, log):
     return stats["pass"], skipped
 
 
-def suite(kind, timeout):
+def suite(kind, timeout, measure=False):
     row = {"suite": kind, "status": "failed"}
     folder = Path("tests")
     if kind == "python":
@@ -54,6 +54,8 @@ def suite(kind, timeout):
         return dict(row, reason="timeout")
     except OSError:
         return dict(row, reason="runtime-error")
+    if measure:
+        row["log_chars"] = len(process.stdout)
     if process.returncode:
         return dict(row, reason="test-failure")
     result = counts(kind, process.stdout)
@@ -69,15 +71,16 @@ def suite(kind, timeout):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("scope", choices=("python", "node", "all"))
+    parser.add_argument("--measure", action="store_true", help="report log character counts, not tokens")
     parser.add_argument("--timeout", type=int, default=120, help="seconds per suite")
     args = parser.parse_args()
     if not 1 <= args.timeout <= 86400:
         parser.error("timeout must be between 1 and 86400 seconds")
     kinds = ("python", "node") if args.scope == "all" else (args.scope,)
-    rows = [suite(kind, args.timeout) for kind in kinds]
+    rows = [suite(kind, args.timeout, args.measure) for kind in kinds]
     states = {row["status"] for row in rows}
     status = "failed" if "failed" in states else "partial" if "partial" in states else "passed"
-    print(json.dumps({"status": status, "suites": rows}))
+    print(json.dumps({"status": status, "suites": rows}, separators=(",", ":")))
     return {"failed": 1, "partial": 2, "passed": 0}[status]
 
 

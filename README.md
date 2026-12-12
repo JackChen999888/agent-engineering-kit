@@ -1,66 +1,90 @@
 # Agent Engineering Kit
 
-**让「修复这个 Bug」有可复查的结果。** 给编程 Agent 一份短规则、一个按需展开的 Skill 和一个可选的本地测试摘要工具。
+**中文** · [English](README.en.md) · [分步接入与回退](docs/setup.md) · [MIT](LICENSE)
 
-受 [xAI 工程师 Lauren Tan（@poteto，土豆姐）](https://github.com/poteto) 公开分享的 AI 编程工作流启发，尤其是她的 [pstack](https://github.com/poteto/plugins/tree/main/pstack) 与[项目验收示例](https://github.com/poteto/verification-skill-example)。本仓库是独立实现，不是 Lauren Tan、xAI 或 Grok 的官方项目，也没有打包上游插件。
+把「修复这个 Bug」变成可复查的工程流程：**先复现，再改动，最后拿证据验收。** 用五层规则把通用习惯和项目差异分开，用八项 Token 策略减少重复阅读、无效重试和长日志。
 
-> **English:** A lightweight workflow for coding agents. Route by intent and risk, reproduce defects before editing, and report evidence instead of raw logs. No model API or always-on service is required by the verifier.
+适合在不同项目间切换的个人开发者，以及希望多个编程 Agent 遵守同一套验收标准的小团队。它是一套可拆开的 Markdown 规则、Skill 和本地工具，不是新的模型或常驻服务。只装规则也能开始；脚本无需模型 API。
 
-## 从一句话到一次验收
+灵感来自 [xAI 工程师 Lauren Tan（@poteto，土豆姐）](https://github.com/poteto) 公开分享的 [pstack](https://github.com/poteto/plugins/tree/main/pstack) 和[项目验收示例](https://github.com/poteto/verification-skill-example)。这是独立实现，非 Lauren Tan、xAI 或 Grok 官方项目，未打包上游插件。
 
-| 你说 | Agent 应该做什么 |
+## 以后实际怎么用？
+
+> 你：修复这个 Bug。搜索 A 后立即搜 B，结果有时跳回 A。别清空草稿，省点额度。
+
+以下是合成示例，不是线上故障报告。装好前三层后，不用每次背 Skill 名称：
+
+1. **识别意图**：这次允许修复。如果你说「只查原因」，就停在诊断，不改业务代码。
+2. **锁定行为**：只读搜索入口、结果更新逻辑及相关测试。让 B 先返回，再让 A 返回，确认旧响应是否覆盖新列表。
+3. **按项目约束修复**：先让错误顺序的测试失败，再做最小修改；重跑并补查 A → B → A、草稿保留、超时恢复。
+4. **拿证据交付**：明确哪些测试通过、哪些交互没实测。启用推送检查后，失败或部分跳过都会阻止这次本地推送。
+5. **下次复发**：获准后从私有索引找到这类问题的记录，先核对当前版本与请求顺序，不重读整本笔记。
+
+示例交付：「旧响应可以覆盖最新结果。修复后，原失败测试和重复查询场景均通过；移动端尚未实测，未上线。」如果没复现，就应说明缺少什么，不能套用这个结论。
+
+| 你也可以直接说 | 工作方式 |
 | --- | --- |
-| 「为什么搜索结果偶尔倒退？先别改」 | 调查请求顺序，报告证据与未确认的假设，不写业务代码 |
-| 「修复这个 Bug」 | 复现、定位根因、确认失败用例、最小修复、回归 |
-| 「快速改一下按钮文案」 | 只检查相关页面，不加载整套验收说明 |
-| 「全面验收，别上线」 | 分开报告自动测试、实际交互、未测环境；不部署 |
+| 「为什么会这样？不要改」 | 只读定位，区分已证实原因和推测 |
+| 「快速改按钮文案」 | 轻量检查，不读整套验收资料 |
+| 「还是不行，深度排查」 | 检查跨模块依赖，换假设，不再重复同一尝试 |
+| 「全面验收，不要上线」 | 分开列出自动测试、真实操作和未验证环境 |
 
-**例如：** 搜索框输入 A 后立即输入 B，A 的响应最后到达。先用可控响应顺序写出失败用例，再修复旧响应覆盖新结果的问题。交付应说明同一用例修复前后表现、相邻场景、有没有真的在浏览器操作。这个例子是合成场景，不是实测报告。
+## 五层设计：谁在什么时候生效？
 
-## 接入一个项目
+| 层级 | 实现 | 触发与职责 | 约束力度 |
+| --- | --- | --- | --- |
+| L1 全局行为 | [全局短规则](templates/AGENTS.md) | 宿主加载用户指令时，区分诊断与修改、约定证据 | 模型指令 |
+| L2 主 Skill | [agent-engineering](skills/agent-engineering/SKILL.md) | 按风险选择轻量、标准、深度、严格；需要时才读参考 | 宿主发现与模型选择 |
+| L3 项目约束 | [项目规则示例](templates/project.md) | 进入项目时限定不能破坏的行为、测试命令和禁区 | 项目指令 |
+| L4 强制验证 | [验收器](tools/verify.py) + [pre-push](hooks/pre-push) | 启用后，非零退出码拦截本地分支推送 | 本地可执行；不等于服务端强制 |
+| L5 长期经验 | [Obsidian 索引](templates/memory-index.md) + [复盘卡](templates/retrospective.md) | 复发时定向查阅，确认原因并获准后归档 | 私有、按需，不自动上传 |
 
-1. 先审阅 [Skill](skills/agent-engineering/SKILL.md) 和 [短规则](templates/AGENTS.md)。保留已有规则，**不要整文件覆盖**。
-2. 复制完整的 `skills/agent-engineering/` 目录（包括 references）到目标项目中宿主可发现的位置：
-   - Codex：`.agents/skills/agent-engineering/`，把短规则合并到项目 `AGENTS.md`。
-   - Claude Code：`.claude/skills/agent-engineering/`，把短规则合并到 `CLAUDE.md`；如果已经通过 `@AGENTS.md` 引用规则，不用重复加入。
-   - 其他宿主：按其文档登记 Skill 目录。不能加载 Skill 时，可把核心流程作为项目说明手动使用。
-3. 在新会话先问「只解释你会怎样排查，不修改文件」，核对它能否找到规则。再在隔离项目中试一次有已知失败测试的修复。
+**建议先用 L1–L3。** 下载仓库不会自动修改任何 Agent、Git 或 Obsidian。L4 和 L5 分别按项目、授权开启。只靠提示词不能保证每次自动触发；团队强制合并还需服务端必需检查。
 
-这是模型指令，不是强制执行的钩子。具体触发、权限和工具能力取决于宿主。不必另装排错或 TDD 插件。停用时移除本次加入的规则和目录即可。
+## 八项 Token 优化
 
-## 试跑验收工具
+| # | 机制 | 具体落地 |
+| --- | --- | --- |
+| 1 | 短规则常驻 | 全局只放入口；不把手册、案例和笔记塞进每轮上下文 |
+| 2 | 动态预算 | [预算器](skills/agent-engineering/scripts/budget.py)按任务、已知余量和风险建议阅读窗口与回复长度 |
+| 3 | 按需加载 | 需求含糊才读澄清，验收才读证据；每次只选一种语言 |
+| 4 | 定点阅读 | 先搜索符号和调用点，再读附近代码，证据不足再扩大范围 |
+| 5 | 复用有效证据 | 复用同一输入、版本和环境的结果；改动后失效，不能拿旧绿灯交付 |
+| 6 | 分级测试 | 先用失败用例缩短反馈，再跑相关回归；全面验收不缩减必需范围 |
+| 7 | 压缩输出 | 验收器只返计数和失败类别；失败再定点查脱敏信息，交付只写结果、证据与缺口 |
+| 8 | 失败止损 | 两次无新证据就换假设；余量为零时移交现状、未测项和下一步 |
 
-在本仓库根目录，使用 Python 3.10+，完整自测另需 Node.js 22+。无需 pip 或 npm 安装。
+其中预算建议与测试摘要由工具生成，阅读、复用和任务选择由 Agent 执行。没有后台监控，也不会偷偷切换模型。
+
+## 先在仓库里试一次
+
+从 GitHub 下载并解压仓库，在根目录执行。用 Python 3.10+；完整自测还需 Git、可用的 `python` 命令和 Node.js 22+。不需要安装第三方包。
 
 ```sh
-python -m unittest discover -s tests -v
-python tools/verify.py python
+python skills/agent-engineering/scripts/budget.py fix --remaining 15
+python tools/verify.py python --measure
 ```
 
-有 Node 时，预期第二条输出：
+第一条给出建议，第二条实际跑本仓库测试。上例的预算结果：
 
 ```json
-{"status": "passed", "suites": [{"suite": "python", "status": "passed", "passed": 9, "skipped": 0}]}
+{"intent":"requested-change","mode":"eco","read_lines":60,"reply_tokens":120,"next":"collect-evidence","checks":["root-cause","red","green","regression"]}
 ```
 
-要接入自己的项目，把 [verify.py](tools/verify.py) 放进目标项目的 tools 目录，在目标根目录执行。**只运行已经审阅、可信的测试**，推荐使用隔离环境。
+| 预算档 | 自动选择 | 每次建议阅读行数 | 交付建议 Token |
+| --- | --- | ---: | ---: |
+| eco | 小改动、已知余量 1–20% | 60 | 120 |
+| balanced | 诊断、修复 | 160 | 240 |
+| deep | 全面验收 | 320 | 450 |
 
-| 命令 | 测试范围 |
-| --- | --- |
-| `python tools/verify.py python` | 当前 Python 环境的 unittest discover，入口 tests，模式 test_*.py |
-| `python tools/verify.py node` | Node 内建测试器，tests 直属的 test_*.mjs |
-| `python tools/verify.py all --timeout 180` | 两者均必需，每组分别超时；本仓库仅有 Python 自测入口，不要在此用 all |
+这里的百分比是主动提供的剩余预算，不是工具查询到的账户余额。不知道就省略。**预算只改变信息量，不改变授权或必需测试。** 数值为可调整的起点，不是强制截断。短日志有时比 JSON 还短；`--measure` 报字符数，不是模型账单。
 
-退出码 **0**：所选测试通过；**1**：失败、无用例、运行时缺失或无法识别摘要；**2**：部分跳过或命令行参数错误。没有 Node 时，本仓库的三项 Node 相关自测会跳过，验收器返回 partial。其他框架请使用项目原有测试命令。
+## 从试用到长期使用
 
-工具只返回计数或失败类别，不回显子进程日志。失败时在安全环境中单独重跑相关测试。它不是沙箱：测试会执行代码、继承环境，也可能自己写文件或联网。超时不保证清理所有后代进程。测试摘要不能证明生产环境可用，缩短日志也不等于按同一比例节省模型费用。
+1. **今天**：按[接入手册](docs/setup.md)合并短规则，复制整个 Skill，给一个低风险项目写清验收标准。新会话分别试「只诊断」和「修复」。
+2. **首次真实修复**：保留失败证据，核对同一用例转绿。先手动跑验收器，再到临时仓库验证推送拦截。
+3. **一周后**：对比同等任务的输入、缓存、输出、返工和漏测。只保留有证据支持的优化；把已解决的复发问题整理为私有复盘卡。
 
-## 设计和维护
+更多：[安装、参数、退出码、Git 回退和 Obsidian 示例](docs/setup.md) · [English guide](docs/setup.en.md)
 
-- **短规则常驻** → [按风险选流程](skills/agent-engineering/SKILL.md) → 按需读[需求澄清](skills/agent-engineering/references/clarify.md)或[验收证据](skills/agent-engineering/references/evidence.md)。
-- **重复故障** → 加回归测试 → 获准后用[复盘模板](templates/retrospective.md)记录到本地 Markdown 或 Obsidian。无需上传笔记。
-- **贡献前** → 只提交必要文件，检查暂存差异及提交姓名和邮箱；用合成输入复现，不要在 Issue 中贴原始日志、密钥、个人路径或聊天记录。
-
-## License
-
-[MIT](LICENSE) · 允许商用和修改，分发副本或实质性部分时保留版权与许可声明。
+[MIT](LICENSE) · 分发软件副本或实质性部分时保留版权与许可声明。贡献请用虚构数据，不提交私有笔记、凭据、原始日志或聊天。
