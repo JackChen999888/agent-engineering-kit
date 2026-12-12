@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 484" width="1000" height="484" font-family="Consolas,monospace">
+<title>Agent Engineering Kit — five-layer workflow</title>
+<desc>Rules route a task through a skill and project checks. Failed checks return to diagnosis; verified work can inform a private note.</desc>
+<defs>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" stroke="#1e293b" fill="none"/></pattern>
+<marker id="a0" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#94a3b8"/></marker>
+<marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#fb7185"/></marker>
+<marker id="a2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#a78bfa"/></marker>
+</defs>
+<rect width="1000" height="484" rx="18" fill="#020617"/>
+<rect width="1000" height="484" rx="18" fill="url(#grid)"/>
+<circle cx="44" cy="39" r="6" fill="#22d3ee"/>
+<text x="64" y="46" fill="#f1f5f9" font-size="21" font-weight="bold">AGENT ENGINEERING KIT</text>
+<text x="964" y="46" text-anchor="end" font-size="16" fill="#94a3b8">01 — 05  /  TASK LIFECYCLE</text>
+<g fill="none" stroke-width="2.5" stroke="#94a3b8" marker-end="url(#a0)">
+<path d="M296 141H366"/><path d="M630 141H700"/><path d="M834 204V296"/>
+<path d="M704 383H634" stroke="#a78bfa" stroke-dasharray="6 4" marker-end="url(#a2)"/>
+<path d="M452 300V208" stroke="#a78bfa" stroke-dasharray="6 4" marker-end="url(#a2)"/>
+<path d="M757 300V251H560V208" stroke="#fb7185" stroke-dasharray="6 4" marker-end="url(#a1)"/>
+</g>
+<g font-size="16"><text x="854" y="259" fill="#cbd5e1">Test</text><text x="580" y="239" fill="#fda4af">Fail: retry</text><text x="433" y="258" text-anchor="end" fill="#c4b5fd">Recall if relevant</text><text x="664" y="364" text-anchor="middle" fill="#c4b5fd">Save</text></g>
+<g transform="translate(36 78)">
+<rect width="260" height="126" rx="12" fill="#0f172a"/>
+<rect width="260" height="126" rx="12" fill="#083344" fill-opacity=".48" stroke="#22d3ee" stroke-width="1.6"/>
+<text x="20" y="32" fill="#22d3ee" font-size="18" font-weight="bold">L1</text>
+<text x="20" y="68" font-family="Segoe UI,Arial,sans-serif" font-weight="bold" fill="#f8fafc" font-size="26">Global rules</text>
+<text x="20" y="99" font-size="17" fill="#cbd5e1">Intent &amp; permission</text></g>
+<g transform="translate(370 78)">
+<rect width="260" height="126" rx="12" fill="#0f172a"/>
+<rect width="260" height="126" rx="12" fill="#064e3b" fill-opacity=".48" stroke="#34d399" stroke-width="1.6"/>
+<text x="20" y="32" fill="#34d399" font-size="18" font-weight="bold">L2</text>
+<text x="20" y="68" font-family="Segoe UI,Arial,sans-serif" font-weight="bold" fill="#f8fafc" font-size="26">Main skill</text>
+<text x="20" y="99" font-size="17" fill="#cbd5e1">Route task + budget</text></g>
+<g transform="translate(704 78)">
+<rect width="260" height="126" rx="12" fill="#0f172a"/>
+<rect width="260" height="126" rx="12" fill="#78350f" fill-opacity=".48" stroke="#fbbf24" stroke-width="1.6"/>
+<text x="20" y="32" fill="#fbbf24" font-size="18" font-weight="bold">L3</text>
+<text x="20" y="68" font-family="Segoe UI,Arial,sans-serif" font-weight="bold" fill="#f8fafc" font-size="26">Project rules</text>
+<text x="20" y="99" font-size="17" fill="#cbd5e1">Protect invariants</text></g>
+<g transform="translate(704 300)">
+<rect width="260" height="126" rx="12" fill="#0f172a"/>
+<rect width="260" height="126" rx="12" fill="#881337" fill-opacity=".48" stroke="#fb7185" stroke-width="1.6"/>
+<text x="20" y="32" fill="#fb7185" font-size="18" font-weight="bold">L4</text>
+<text x="20" y="68" font-family="Segoe UI,Arial,sans-serif" font-weight="bold" fill="#f8fafc" font-size="26">Verification</text>
+<text x="20" y="99" font-size="17" fill="#cbd5e1">Tests + opt-in hook</text></g>
+<g transform="translate(370 300)">
+<rect width="260" height="126" rx="12" fill="#0f172a"/>
+<rect width="260" height="126" rx="12" fill="#4c1d95" fill-opacity=".48" stroke="#a78bfa" stroke-width="1.6"/>
+<text x="20" y="32" fill="#a78bfa" font-size="18" font-weight="bold">L5</text>
+<text x="20" y="68" font-family="Segoe UI,Arial,sans-serif" font-weight="bold" fill="#f8fafc" font-size="26">Local memory</text>
+<text x="20" y="99" font-size="17" fill="#cbd5e1">Obsidian · opt-in</text></g>
+<g font-size="16" fill="#cbd5e1">
+<text x="36" y="326" fill="#34d399" font-weight="bold">HANDOFF</text>
+<text x="36" y="356">Result + evidence</text><text x="36" y="382">+ remaining gaps</text>
+<text x="36" y="464" fill="#94a3b8">Solid: core path</text><text x="370" y="464" fill="#c4b5fd">Violet: authorized notes</text><text x="704" y="464" fill="#fda4af">Rose: failed check</text>
+</g></svg>

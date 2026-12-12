@@ -2,6 +2,21 @@
 
 [English home](../README.en.md) · [中文](setup.md)
 
+## Recommended: project-local installer
+
+Replace ../demo with an existing trusted project. Quote paths with spaces. Run only the commands you need from the kit directory. The last command removes the installation.
+
+```sh
+python agent_kit.py install --project ../demo --host both --dry-run
+python agent_kit.py install --project ../demo --host both
+python agent_kit.py doctor --project ../demo
+python agent_kit.py uninstall --project ../demo
+```
+
+Choose `--host codex` (default), `claude`, `both` or `hermes`. Hermes uses .agents/skills and AGENTS.md and needs project support and trust. The installer never grants trust. Use --lang zh for Chinese rules. This installs short instructions, the skill, tools/verify.py and .agent-kit.json only. No global settings, active Git hook or vault access. Continue at step 2 instead of repeating manual installation.
+
+Save your project state first. The manifest stores hashes, not copies of the original rules. Use the same kit version for doctor and uninstall. Conflicts, links or changed managed content stop the operation. Maintain manual merges separately. Uninstall restores original rule content and may leave empty directories. Doctor checks file integrity, not accounts, host discovery or Git hooks. Never run concurrent installers.
+
 ## 1 · Merge defaults and install the main skill
 
 Start in a trusted project. Back up existing files; do not overwrite a skill with the same name. A tilde denotes your home directory.
@@ -37,6 +52,17 @@ python skills/agent-engineering/scripts/budget.py review --mode eco --risk high
 - `--stalled 2` means two attempts produced no new evidence. Change hypotheses unless an authorization check takes priority. The caller tracks the count.
 - `read_lines` and `reply_tokens` are suggestions. Do not omit safety warnings, checks or evidence. The planner does not run tests, scan files or truncate output.
 
+### Recalculate from measured use
+
+```sh
+python skills/agent-engineering/scripts/budget.py fix --limit 4000 --used 2800 --tokens-per-line 40
+python tools/verify.py python --compact
+```
+
+At 2,800 used out of 4,000, reserve 240 for the reply and half the rest for this read. At 40 tokens/line the window is 12 lines; at 4 it is 120. Supply updated cumulative usage at checkpoints instead of --remaining. Without usage, rely on normal guidance. Choose either --compact or --measure, with unchanged exit semantics.
+
+For an authorized UTF-8 excerpt, pipe it to the same budget command with `--fit-stdin`. This replaces the density estimate with a conservative whole-line byte bound, up to 1 MiB, without echoing input. Zero lines means narrow the excerpt or hand off. This is not a provider limit and excludes message wrappers, reasoning and separate tool fees.
+
 ## 3 · Block failed pushes
 
 Copy [verify.py](../tools/verify.py) to tools in the target. Run only trusted tests: they inherit the environment and can write files or access networks. Timeouts may leave descendants running. This is not a sandbox.
@@ -44,7 +70,7 @@ Copy [verify.py](../tools/verify.py) to tools in the target. Run only trusted te
 | Command | Coverage |
 | --- | --- |
 | `python tools/verify.py python --measure` | unittest discovery from tests, pattern test_*.py; also report captured log character counts |
-| `python tools/verify.py node` | Node built-in runner, test_*.mjs directly under tests |
+| `python tools/verify.py node` | Node built-in runner, test_*.mjs recursively under tests |
 | `python tools/verify.py all --timeout 180` | Both required, 180 seconds per suite instead of the default 120 |
 
 Use the python scope for this kit, or `python -m unittest discover -s tests -v` for details. Missing Node or Git can cause skipped checks. For other frameworks substitute the project's own commands.

@@ -61,6 +61,33 @@ class VerifyTest(unittest.TestCase):
         self.py.touch()
         self.assertEqual(self.invoke("python", code=1)[0]["reason"], "zero-tests")
 
+    def test_nested_python_not_silently_omitted(self):
+        self.fixture()
+        child = self.tests / "nested"
+        child.mkdir()
+        self.py = child / "test_failure.py"
+        self.fixture("self.fail()")
+        self.assertEqual(self.invoke("python", code=1)[0]["reason"], "incomplete-discovery")
+        (child / "__init__.py").touch()
+        self.assertEqual(self.invoke("python", code=1)[0]["reason"], "test-failure")
+
+    @unittest.skipUnless(shutil.which("node"), "Node required")
+    def test_empty_node_file(self):
+        self.js.touch()
+        self.assertEqual(self.invoke("node", code=1)[0]["reason"], "empty-test-file")
+
+    @unittest.skipUnless(shutil.which("node"), "Node required")
+    def test_empty_node_among_real_tests(self):
+        self.js.write_text("import {test} from 'node:test'; test('ok', () => {});")
+        (self.tests / "test_other.mjs").write_text("// no registered tests")
+        self.assertEqual(self.invoke("node", code=1)[0]["reason"], "empty-test-file")
+
+    def test_compact_preserves_partial(self):
+        self.fixture("self.skipTest('PRIVATE_MARKER')")
+        job = subprocess.run([sys.executable, str(CLI), "python", "--compact"],
+                             cwd=self.root, capture_output=True, text=True)
+        self.assertEqual((job.returncode, job.stdout.strip()), (2, "python partial 0 passed 1 skipped"))
+
     def test_all_requires_both_suites(self):
         self.fixture()
         self.assertEqual(self.invoke("all", code=1)[1]["reason"], "missing-tests")

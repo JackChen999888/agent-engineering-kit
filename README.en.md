@@ -1,5 +1,7 @@
 # Agent Engineering Kit
 
+[![Local test snapshot](docs/assets/tests.svg)](docs/results.md) · [Results & fixes](docs/results.md) · [Compatibility & alternatives](docs/compare.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
+
 [中文](README.md) · **English** · [Setup and rollback](docs/setup.en.md) · [MIT](LICENSE)
 
 **Give “fix this bug” a testable definition of done.** Five layers separate reusable agent behavior from project-specific constraints. Eight token-saving practices reduce repeated reads, unproductive retries and noisy logs.
@@ -7,6 +9,28 @@
 For developers switching between repositories and teams that want several coding agents to use the same acceptance criteria. Start with plain Markdown, then add the optional local tools. No new model, background service or model API is required by the tools.
 
 Inspired by [Lauren Tan (@poteto), an engineer at xAI](https://github.com/poteto), her [pstack workflow](https://github.com/poteto/plugins/tree/main/pstack) and [project verification example](https://github.com/poteto/verification-skill-example). An independent implementation, not an official project of Lauren Tan, xAI or Grok. No upstream plugins are bundled.
+
+## One command for an existing project
+
+From the unpacked kit, replace **../demo with an existing trusted project**. Use Python 3.10+. Append `--dry-run` to preview.
+
+```sh
+python agent_kit.py install --project ../demo --host both
+```
+
+Use `both` for Codex and Claude Code, or choose `codex`, `claude` or `hermes` (host trust required). Installs project instructions, skills, verifier and a checksum manifest. No global, Git or vault settings are changed. Start a fresh session to check discovery. [Doctor and uninstall](docs/setup.en.md)
+
+![Replay of real preview, install, verification and rollback in a disposable project](docs/assets/install.gif)
+
+### What changed?
+
+| Same input | Before | Now |
+| --- | --- | --- |
+| Empty Node test file | False pass: 1 test | Rejected as ambiguous |
+| Python subdirectory outside discovery | Missed a failing test | Incomplete discovery, then real failure once corrected |
+| Short / verbose output from the same runs | 16 / 1,216 tokens | Compact summaries: 9 / 9 tokens |
+
+Local fixtures and tool output only, **not total conversation savings**. [Reproduce the results and review limits](docs/results.md)
 
 ## What happens when I use it?
 
@@ -30,6 +54,10 @@ An example handoff: “Late responses could replace the latest list. The origina
 | “Full review. Don't deploy.” | Separate automated checks, real interactions and untested environments. |
 
 ## Five layers
+
+![Five-layer workflow with failure feedback and optional memory](docs/assets/workflow.svg)
+
+Rose returns failed checks to diagnosis. Violet shows permission-based recall and archival. Download the [offline architecture page](docs/architecture.html) to view locally.
 
 | Layer | Component | When it applies | Enforcement |
 | --- | --- | --- | --- |

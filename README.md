@@ -1,5 +1,7 @@
 # Agent Engineering Kit
 
+[![Local test snapshot](docs/assets/tests.svg)](docs/results.md) · [实测与修复](docs/results.md) · [兼容性与同类对比](docs/compare.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
+
 **中文** · [English](README.en.md) · [分步接入与回退](docs/setup.md) · [MIT](LICENSE)
 
 把「修复这个 Bug」变成可复查的工程流程：**先复现，再改动，最后拿证据验收。** 用五层规则把通用习惯和项目差异分开，用八项 Token 策略减少重复阅读、无效重试和长日志。
@@ -7,6 +9,28 @@
 适合在不同项目间切换的个人开发者，以及希望多个编程 Agent 遵守同一套验收标准的小团队。它是一套可拆开的 Markdown 规则、Skill 和本地工具，不是新的模型或常驻服务。只装规则也能开始；脚本无需模型 API。
 
 灵感来自 [xAI 工程师 Lauren Tan（@poteto，土豆姐）](https://github.com/poteto) 公开分享的 [pstack](https://github.com/poteto/plugins/tree/main/pstack) 和[项目验收示例](https://github.com/poteto/verification-skill-example)。这是独立实现，非 Lauren Tan、xAI 或 Grok 官方项目，未打包上游插件。
+
+## 一条命令，装进现有项目
+
+解压后在工具包根目录运行，**把 ../demo 换成你已有、可信的项目目录**。使用 Python 3.10+。先预览可在末尾加 `--dry-run`。
+
+```sh
+python agent_kit.py install --project ../demo --host both --lang zh
+```
+
+`both` 同时为 Codex 和 Claude Code 放置项目规则及 Skill。单独使用可选 `codex`、`claude` 或 `hermes`（须宿主信任）。安装会写入项目验收器和校验清单，不改全局设置、Git 或笔记。新开会话核对加载。[诊断与卸载](docs/setup.md)
+
+![隔离项目中预览、安装、检查和撤回的命令回放](docs/assets/install.gif)
+
+### 哪些结果能复查？
+
+| 同样的输入 | 原先 | 现在 |
+| --- | --- | --- |
+| 只有一个空 Node 测试文件 | 误报 1 项通过 | 拒绝通过，提示空文件 |
+| Python 子目录未进入发现范围 | 漏掉失败用例 | 先报发现不完整，修正目录后检出失败 |
+| 同一次测试：短 / 长日志 | 16 / 1,216 Token | 紧凑摘要 9 / 9 Token |
+
+以上为隔离用例与本地输出测量，**不是整轮对话节省率**。[复跑报告与误报边界](docs/results.md)
 
 ## 以后实际怎么用？
 
@@ -30,6 +54,10 @@
 | 「全面验收，不要上线」 | 分开列出自动测试、真实操作和未验证环境 |
 
 ## 五层设计：谁在什么时候生效？
+
+![五层架构：按意图选流程，核对项目约束，失败返回排查，授权后记录复盘](docs/assets/workflow.svg)
+
+红色虚线是验收失败后的排查路径，紫色虚线是按授权读写的经验。可下载[离线架构页](docs/architecture.html)后打开。
 
 | 层级 | 实现 | 触发与职责 | 约束力度 |
 | --- | --- | --- | --- |

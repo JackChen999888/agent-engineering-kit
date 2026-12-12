@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="184" height="24" role="img" aria-label="Local tests: 32 passed">
+<title>Local test snapshot: 32 passed</title>
+<rect width="184" height="24" rx="5" fill="#243348"/>
+<path fill="#15765a" d="M96 0H179Q184 0 184 5V19Q184 24 179 24H96Z"/>
+<g fill="white" font-family="Verdana,sans-serif" font-size="12" text-anchor="middle">
+<text x="48" y="16">local tests</text><text x="140" y="16">32 passed</text>
+</g></svg>

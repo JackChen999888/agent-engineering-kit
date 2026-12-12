@@ -43,3 +43,33 @@ class BudgetTests(unittest.TestCase):
         result = subprocess.run([sys.executable, str(PLAN), "fix", "--remaining", "101"],
                                 capture_output=True)
         self.assertEqual(result.returncode, 2)
+
+    def test_feedback_changes_window(self):
+        light = self.plan("fix", "--limit", "4000", "--used", "2800", "--tokens-per-line", "4")
+        dense = self.plan("fix", "--limit", "4000", "--used", "2800", "--tokens-per-line", "40")
+        self.assertLess(dense["read_lines"], light["read_lines"])
+        self.assertLessEqual(dense["read_lines"] * 40 + dense["reply_tokens"], 1200)
+        self.assertEqual(dense["checks"], self.plan("fix")["checks"])
+
+    def test_handoff_when_too_small(self):
+        plan = self.plan("review", "--limit", "1000", "--used", "996", "--risk", "high")
+        self.assertEqual((plan["next"], plan["read_lines"]), ("handoff", 0))
+        self.assertLessEqual(plan["reply_tokens"], 4)
+        self.assertIn("authorization", plan["checks"])
+
+    def test_feedback_stalls_and_recovery(self):
+        base = self.plan("fix", "--limit", "5000", "--used", "300")
+        stalled = self.plan("fix", "--limit", "5000", "--used", "300", "--stalled", "2")
+        self.assertLess(stalled["read_lines"], base["read_lines"])
+        self.assertEqual(stalled["next"], "change-hypothesis")
+
+    def test_fit_counts_bytes_and_never_returns_source(self):
+        def fit(text):
+            res = subprocess.run([sys.executable, str(PLAN), "fix", "--limit", "1000",
+                                  "--used", "800", "--fit-stdin"], input=text.encode(),
+                                 capture_output=True, check=True)
+            self.assertNotIn(b"PRIVATE_MARKER", res.stdout)
+            return json.loads(res.stdout)
+        self.assertEqual(fit("a\n" * 100)["read_lines"], 37)
+        self.assertEqual(fit("你\n" * 100)["read_lines"], 18)
+        self.assertEqual(fit("PRIVATE_MARKER" * 100)["read_lines"], 0)

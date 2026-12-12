@@ -2,6 +2,21 @@
 
 [中文首页](../README.md) · [English](setup.en.md)
 
+## 推荐入口 · 项目级安装
+
+把 ../demo 替换为已经存在的可信项目，路径有空格请加引号。在工具包目录依次按需执行，最后一行是卸载，不是必跑步骤：
+
+```sh
+python agent_kit.py install --project ../demo --host both --lang zh --dry-run
+python agent_kit.py install --project ../demo --host both --lang zh
+python agent_kit.py doctor --project ../demo
+python agent_kit.py uninstall --project ../demo
+```
+
+选 `--host codex`（默认）、`claude`、`both` 或 `hermes`。Hermes 复用 .agents/skills 和 AGENTS.md，需支持并信任项目目录；不会自动授信。语言仅决定追加的短规则。安装范围是规则片段、Skill、tools/verify.py 和 .agent-kit.json，不包括全局配置、自动启用 Git 钩子或访问 Vault。安装后从下面第 2 步继续，不要重复手动安装。
+
+请先保存项目状态。清单记录受管文件哈希及旧规则指纹，不保存原文。用同一版本工具包执行 doctor 和卸载。冲突、链接、内容被改动时会停止；手工合并后需自行维护。卸载恢复原规则内容，可能保留空目录。doctor 只核对文件，不检查账户、宿主发现或 Git 钩子。不要同时运行多个安装器。
+
 ## 1 · 合并全局规则，安装主 Skill
 
 只在信任的项目中操作。先保存现有文件，不要覆盖已安装的同名 Skill。路径中的 ~ 指当前用户的主目录。
@@ -35,6 +50,17 @@ python skills/agent-engineering/scripts/budget.py review --mode eco --risk high
 - `--stalled 2`：表示同一路径两次没有新证据，建议换假设。由调用者维护计数；遇到高风险先核实授权。
 - `read_lines` 和 `reply_tokens` 是建议值。必要的安全提醒、测试和证据不能删。预算器不会启动测试、扫描文件或强制截断。
 
+### 按实际用量重新计算
+
+```sh
+python skills/agent-engineering/scripts/budget.py fix --limit 4000 --used 2800 --tokens-per-line 40
+python tools/verify.py python --compact
+```
+
+上限 4,000、已用 2,800 时，预留 240 给回复；其余一半用于本次读取。按 40 Token/行可读 12 行，4 Token/行可读 120 行。每次检查点传入最新累计用量，不与 --remaining 同用；没有用量就用普通建议。--compact 与 --measure 二选一，退出码不变。
+
+可将已授权的 UTF-8 代码片段从标准输入送入同一条预算命令并加 `--fit-stdin`，此时按字节保守计算整行前缀，取代密度估算，不回显源码。最多考虑 1 MiB，0 行表示应缩小选区或移交。它不代表模型端硬限制，也不计算消息包装、推理或外部工具费。
+
 ## 3 · 让失败拦住推送
 
 将 [verify.py](../tools/verify.py) 放入目标的 tools 目录。仅在受信环境中执行：测试继承环境，可自行读写、联网，超时不保证清理后代进程。验收器不是沙箱。
@@ -42,7 +68,7 @@ python skills/agent-engineering/scripts/budget.py review --mode eco --risk high
 | 命令 | 范围 |
 | --- | --- |
 | `python tools/verify.py python --measure` | unittest discover，从 tests 发现 test_*.py；额外报告各组捕获的日志字符数 |
-| `python tools/verify.py node` | Node 内建测试器，tests 直属的 test_*.mjs |
+| `python tools/verify.py node` | Node 内建测试器，tests 下递归匹配的 test_*.mjs |
 | `python tools/verify.py all --timeout 180` | 两组均必需，每组最多 180 秒；默认 120 秒 |
 
 本工具包自身用 python 范围，完整明细用 `python -m unittest discover -s tests -v`。没有 Node 或 Git 可能导致部分自测跳过。其他框架请换成本项目命令。
